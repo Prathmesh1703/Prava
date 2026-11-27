@@ -33,16 +33,15 @@ export interface PillTabBarProps {
     }>;
   };
   descriptors: Record<string, any>;
-  navigation: {
-    emit: (options: any) => any;
-    navigate: (name: string, params?: any) => void;
-  };
+  emitter: { emit: (options: any) => any };
+  navigateToTab: (routeKey: string) => void;
 }
 
 export const PillTabBar: React.FC<PillTabBarProps> = ({
   state,
   descriptors,
-  navigation,
+  emitter,
+  navigateToTab,
 }) => {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
@@ -223,7 +222,7 @@ export const PillTabBar: React.FC<PillTabBarProps> = ({
 
         if (targetIdx !== stateIndexRef.current) {
           triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
-          navigation.navigate(state.routes[targetIdx].name);
+          navigateToTab(state.routes[targetIdx].key);
         }
       },
       onPanResponderTerminate: () => {
@@ -384,7 +383,7 @@ export const PillTabBar: React.FC<PillTabBarProps> = ({
               const isFocused = state.index === index;
 
               const onPress = () => {
-                const event = navigation.emit({
+                const event = emitter.emit({
                   type: 'tabPress',
                   target: route.key,
                   canPreventDefault: true,
@@ -392,7 +391,7 @@ export const PillTabBar: React.FC<PillTabBarProps> = ({
 
                 if (!isFocused && !event?.defaultPrevented) {
                   triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
-                  navigation.navigate(route.name);
+                  navigateToTab(route.key);
                 }
               };
 

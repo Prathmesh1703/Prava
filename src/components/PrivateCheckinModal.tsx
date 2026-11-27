@@ -24,7 +24,6 @@ interface PrivateCheckinModalProps {
   onCancel: () => void;
   reason?: 'workout_prerequisite' | 'standalone';
   targetDate?: string;
-  forcePinAuth?: boolean;
 }
 
 export const PrivateCheckinModal: React.FC<PrivateCheckinModalProps> = ({
@@ -33,7 +32,6 @@ export const PrivateCheckinModal: React.FC<PrivateCheckinModalProps> = ({
   onCancel,
   reason = 'workout_prerequisite',
   targetDate,
-  forcePinAuth = true,
 }) => {
   const { colors, isDark } = useTheme();
   const {
@@ -60,14 +58,11 @@ export const PrivateCheckinModal: React.FC<PrivateCheckinModalProps> = ({
       setSetupError(null);
       setSetupPinVal('');
       setSetupConfirmVal('');
-      // In workout prerequisite flow, strictly require PIN
-      if (forcePinAuth || reason === 'workout_prerequisite') {
-        setModalAuthenticated(false);
-      } else {
-        setModalAuthenticated(isPrivateUnlocked);
-      }
+      // Reuse the current authenticated session. A successful PIN entry updates
+      // isPrivateUnlocked, so it must not reset this modal back to PIN entry.
+      setModalAuthenticated(isPrivateUnlocked);
     }
-  }, [visible, forcePinAuth, reason, isPrivateUnlocked]);
+  }, [visible]);
 
   const handlePinSubmit = async (pin: string) => {
     setPinError(null);

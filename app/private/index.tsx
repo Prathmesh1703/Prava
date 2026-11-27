@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   StyleSheet,
   View,
@@ -29,7 +29,7 @@ import {
   PrivateCheckinModal,
   ConfirmationModal,
 } from '../../src/components';
-import { PrivateQuestion } from '../../src/types';
+import { PrivateCheckinEntry, PrivateQuestion } from '../../src/types';
 import { typography } from '../../src/theme/typography';
 import { radius, spacing } from '../../src/theme/spacing';
 
@@ -53,6 +53,7 @@ export default function PrivateIndexScreen() {
     updatePrivateQuestion,
     togglePrivateQuestion,
     deletePrivateQuestion,
+    getPrivateCheckinHistory,
   } = useApp();
 
   const [pinError, setPinError] = useState<string | null>(null);
@@ -79,6 +80,27 @@ export default function PrivateIndexScreen() {
 
   // Check-in modal
   const [checkinModalVisible, setCheckinModalVisible] = useState(false);
+  const [historyModalVisible, setHistoryModalVisible] = useState(false);
+  const [checkinHistory, setCheckinHistory] = useState<PrivateCheckinEntry[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isPrivateUnlocked) {
+      setHistoryModalVisible(false);
+      setCheckinModalVisible(false);
+      setCheckinHistory([]);
+    }
+  }, [isPrivateUnlocked]);
+
+  const openCheckinHistory = async () => {
+    setHistoryLoading(true);
+    setHistoryModalVisible(true);
+    try {
+      setCheckinHistory(await getPrivateCheckinHistory());
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
 
   const triggerHaptic = () => {
     if (Platform.OS !== 'web') {
@@ -362,6 +384,13 @@ export default function PrivateIndexScreen() {
             />
           </Card>
 
+          <SecondaryButton
+            title="View Check-in History"
+            onPress={openCheckinHistory}
+            style={{ marginBottom: spacing.md }}
+            icon={<Ionicons name="time-outline" size={18} color={colors.accent} />}
+          />
+
           {/* PRIVATE QUESTIONS MANAGEMENT */}
           <SectionHeader
             title={`Private Questions (${privateQuestions.length})`}
@@ -493,7 +522,7 @@ export default function PrivateIndexScreen() {
           <View style={[styles.privacyNoticeBox, { backgroundColor: colors.cardMuted }]}>
             <Ionicons name="shield-checkmark" size={18} color={colors.accent} />
             <Text style={[typography.caption, { color: colors.textSecondary, marginLeft: spacing.sm, flex: 1, lineHeight: 17 }]}>
-              All private check-in records are AES-256 encrypted on-device. Your PIN is stored in device SecureStore and never in the database.
+              All private check-in records are AES-256 encrypted. Your PIN is never stored in the database; {Platform.OS === 'web' ? 'browser builds store its hash in origin-local browser storage.' : 'native builds store its hash in device SecureStore.'}
             </Text>
           </View>
         </ScrollView>
@@ -697,6 +726,46 @@ export default function PrivateIndexScreen() {
         onCancel={() => setCheckinModalVisible(false)}
         reason="standalone"
       />
+
+      <Modal
+        visible={historyModalVisible}
+        animationType="slide"
+        onRequestClose={() => setHistoryModalVisible(false)}
+      >
+        <ScreenContainer withPillPadding={false}>
+          <Header
+            title="Check-in History"
+            subtitle="Private Record"
+            backAction={() => setHistoryModalVisible(false)}
+          />
+          <ScrollView showsVerticalScrollIndicator={false}>
+            {historyLoading ? (
+              <Text style={[typography.body, { color: colors.textSecondary, textAlign: 'center', marginTop: spacing.xl }]}>Loading history…</Text>
+            ) : checkinHistory.length === 0 ? (
+              <Card style={{ marginTop: spacing.md }}>
+                <Text style={[typography.body, { color: colors.textSecondary, textAlign: 'center' }]}>No check-ins have been recorded yet.</Text>
+              </Card>
+            ) : checkinHistory.map((entry) => (
+              <Card key={entry.id} elevated style={{ marginVertical: spacing.xs }}>
+                <Text style={[typography.headline, { color: colors.text, marginBottom: spacing.sm }]}>
+                  {new Date(`${entry.date}T00:00:00`).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                </Text>
+                {Object.entries(entry.answers).map(([questionId, answer]) => {
+                  const question = privateQuestions.find((item) => item.id === questionId);
+                  return (
+                    <View key={questionId} style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: spacing.xs }}>
+                      <Ionicons name={answer ? 'checkmark-circle' : 'close-circle'} size={17} color={answer ? colors.success : colors.textTertiary} />
+                      <Text style={[typography.body, { color: colors.text, marginLeft: spacing.xs, flex: 1 }]}>
+                        {question?.text ?? 'Question no longer available'} — {answer ? 'Yes' : 'No'}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </Card>
+            ))}
+          </ScrollView>
+        </ScreenContainer>
+      </Modal>
     </ScreenContainer>
   );
 }

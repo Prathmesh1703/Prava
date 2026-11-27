@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { View, Image, StyleSheet, Animated, Text } from 'react-native';
+import { View, Image, StyleSheet, Animated, Text, TouchableOpacity, Platform } from 'react-native';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
@@ -14,7 +14,7 @@ export {
 } from 'expo-router';
 
 export const unstable_settings = {
-  initialRouteName: '(tabs)',
+  anchor: '(tabs)',
 };
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -27,11 +27,13 @@ export default function RootLayout() {
   });
 
   const [dbReady, setDbReady] = useState(false);
+  const [bootstrapError, setBootstrapError] = useState<string | null>(null);
+  const [bootstrapAttempt, setBootstrapAttempt] = useState(0);
   const [showSplash, setShowSplash] = useState(true);
   const splashOpacity = useRef(new Animated.Value(1)).current;
   const splashScale = useRef(new Animated.Value(0.95)).current;
 
-  // Bootstrap DB and encryption keys first — before AppProvider mounts
+  // Initialize persistent storage while the navigation shell and splash render
   useEffect(() => {
     (async () => {
       try {
@@ -39,13 +41,20 @@ export default function RootLayout() {
         await initEncryptionKeys();
       } catch (e) {
         console.error('Prava bootstrap error:', e);
+        setBootstrapError(e instanceof Error ? e.message : String(e));
       } finally {
         setDbReady(true);
       }
     })();
-  }, []);
+  }, [bootstrapAttempt]);
 
   useEffect(() => {
+    if (bootstrapError) {
+      SplashScreen.hideAsync().catch(() => {});
+      setShowSplash(false);
+      return;
+    }
+
     if ((loaded || error) && dbReady) {
       SplashScreen.hideAsync().catch(() => {});
 
@@ -54,34 +63,49 @@ export default function RootLayout() {
         Animated.timing(splashScale, {
           toValue: 1.04,
           duration: 950,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.sequence([
           Animated.delay(700),
           Animated.timing(splashOpacity, {
             toValue: 0,
             duration: 450,
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }),
         ]),
       ]).start(() => {
         setShowSplash(false);
       });
     }
-  }, [loaded, error, dbReady]);
-
-  if ((!loaded && !error) || !dbReady) {
-    return null;
-  }
+  }, [loaded, error, dbReady, bootstrapError]);
 
   return (
     <CustomThemeProvider>
-      <AppProvider>
+      <AppProvider key={bootstrapAttempt}>
         <View style={styles.root}>
-          <RootLayoutNav />
+          {bootstrapError ? (
+            <View style={styles.errorContainer}>
+              <Text style={styles.errorTitle}>Prava could not start</Text>
+              <Text style={styles.errorMessage}>{bootstrapError}</Text>
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => {
+                  setBootstrapError(null);
+                  setDbReady(false);
+                  setShowSplash(true);
+                  setBootstrapAttempt((attempt) => attempt + 1);
+                }}
+                style={styles.retryButton}
+              >
+                <Text style={styles.retryButtonText}>Try again</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <RootLayoutNav />
+          )}
 
           {/* Startup Splash Overlay with logo.png */}
-          {showSplash && (
+          {showSplash && !bootstrapError && (
             <Animated.View
               pointerEvents="none"
               style={[
@@ -213,5 +237,34 @@ const styles = StyleSheet.create({
     letterSpacing: 3,
     marginTop: 8,
     textTransform: 'uppercase',
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+    backgroundColor: '#1B0F0F',
+  },
+  errorTitle: {
+    color: '#FFF7F2',
+    fontSize: 22,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  errorMessage: {
+    color: '#FFD6C2',
+    marginTop: 12,
+    textAlign: 'center',
+  },
+  retryButton: {
+    marginTop: 20,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 10,
+    backgroundColor: '#FF6A1F',
+  },
+  retryButtonText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
   },
 });

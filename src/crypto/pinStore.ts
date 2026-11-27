@@ -3,9 +3,9 @@
  *
  * Security properties:
  *  - PIN is NEVER stored as plaintext anywhere.
- *  - Only a salted SHA-256 hash is persisted, and only in expo-secure-store.
+ *  - Only a salted SHA-256 hash is persisted (native SecureStore, web local storage).
  *  - PIN never appears in the SQLite database, AsyncStorage, or logs.
- *  - Failed attempts are tracked in SecureStore (persists across app restarts).
+ *  - Failed attempts are tracked persistently across app restarts.
  *  - After MAX_ATTEMPTS failures the section is locked for LOCKOUT_DURATION_MS.
  *  - A short in-memory session (SESSION_TTL_MS) avoids repeated PIN prompts
  *    within the same app session. Session is cleared when the app backgrounds.
@@ -14,8 +14,8 @@
  * Future: biometric unlock can wrap `isSessionActive()` — no PIN changes needed.
  */
 
-import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
+import { keyValueStore } from '../services/keyValueStore';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Constants
@@ -78,28 +78,28 @@ async function hashPin(pin: string): Promise<string> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 async function getLockoutUntil(): Promise<number> {
-  const raw = await SecureStore.getItemAsync(LOCKOUT_KEY);
+  const raw = await keyValueStore.getItemAsync(LOCKOUT_KEY);
   return raw ? parseInt(raw, 10) : 0;
 }
 
 async function getAttemptCount(): Promise<number> {
-  const raw = await SecureStore.getItemAsync(ATTEMPTS_KEY);
+  const raw = await keyValueStore.getItemAsync(ATTEMPTS_KEY);
   return raw ? parseInt(raw, 10) : 0;
 }
 
 async function setAttemptCount(n: number): Promise<void> {
-  await SecureStore.setItemAsync(ATTEMPTS_KEY, String(n));
+  await keyValueStore.setItemAsync(ATTEMPTS_KEY, String(n));
 }
 
 async function setLockout(): Promise<void> {
   const until = Date.now() + LOCKOUT_DURATION_MS;
-  await SecureStore.setItemAsync(LOCKOUT_KEY, String(until));
-  await SecureStore.deleteItemAsync(ATTEMPTS_KEY);
+  await keyValueStore.setItemAsync(LOCKOUT_KEY, String(until));
+  await keyValueStore.deleteItemAsync(ATTEMPTS_KEY);
 }
 
 async function clearLockout(): Promise<void> {
-  await SecureStore.deleteItemAsync(LOCKOUT_KEY);
-  await SecureStore.deleteItemAsync(ATTEMPTS_KEY);
+  await keyValueStore.deleteItemAsync(LOCKOUT_KEY);
+  await keyValueStore.deleteItemAsync(ATTEMPTS_KEY);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -118,7 +118,7 @@ export const pinStore = {
       return { success: false, reason: 'PIN must be exactly 4 digits.' };
     }
     const hash = await hashPin(pin);
-    await SecureStore.setItemAsync(PIN_HASH_KEY, hash);
+    await keyValueStore.setItemAsync(PIN_HASH_KEY, hash);
     await clearLockout();
     _sessionActive = true;
     _sessionExpiry = Date.now() + SESSION_TTL_MS;
@@ -127,7 +127,7 @@ export const pinStore = {
 
   /** Returns true if a PIN hash is stored (i.e. PIN has been set up). */
   async isSetup(): Promise<boolean> {
-    const h = await SecureStore.getItemAsync(PIN_HASH_KEY);
+    const h = await keyValueStore.getItemAsync(PIN_HASH_KEY);
     return !!h;
   },
 
@@ -163,7 +163,7 @@ export const pinStore = {
       };
     }
 
-    const storedHash = await SecureStore.getItemAsync(PIN_HASH_KEY);
+    const storedHash = await keyValueStore.getItemAsync(PIN_HASH_KEY);
     if (!storedHash) {
       // PIN not configured — treat as not set up
       return { success: false, lockedOut: false, attemptsLeft: 0 };
@@ -220,7 +220,7 @@ export const pinStore = {
    * Does NOT delete encrypted data — only the access credential.
    */
   async clearPin(): Promise<void> {
-    await SecureStore.deleteItemAsync(PIN_HASH_KEY);
+    await keyValueStore.deleteItemAsync(PIN_HASH_KEY);
     await clearLockout();
     this.lockSession();
   },

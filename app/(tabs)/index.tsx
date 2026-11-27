@@ -14,6 +14,7 @@ import {
   SecondaryButton,
   WorkoutCard,
   WeightCard,
+  WeightUpdateStatusCard,
   ProgressPhotoStatusCard,
   QuickWeightModal,
   PhotoCaptureModal,
@@ -29,6 +30,7 @@ export default function HomeScreen() {
   const { navigateToTab } = useTabNavigation();
   const {
     workouts,
+    weights,
     todayWorkout,
     currentWeight,
     weightDelta,
@@ -151,6 +153,10 @@ export default function HomeScreen() {
         currentWeight={currentWeight}
         delta={weightDelta}
         previousDate={previousWeightDate}
+        onUpdatePress={() => setWeightModalVisible(true)}
+      />
+      <WeightUpdateStatusCard
+        lastWeightDate={weights.length ? weights[weights.length - 1].date : undefined}
         onUpdatePress={() => setWeightModalVisible(true)}
       />
 

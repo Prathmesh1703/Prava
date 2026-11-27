@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   PanResponder,
   Platform,
+  type ViewInstance,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../context/ThemeContext';
@@ -60,7 +61,7 @@ export const AnalogClockPicker: React.FC<AnalogClockPickerProps> = ({
   const center = radiusVal;
   const numberRadius = radiusVal - 32;
 
-  const clockFaceRef = useRef<View>(null);
+  const clockFaceRef = useRef<ViewInstance | null>(null);
   const clockCenterRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const lastTriggeredVal = useRef<number>(-1);
   const modeRef = useRef<Mode>(mode);

@@ -6,6 +6,7 @@ export * from './Buttons';
 export * from './MuscleGroupChip';
 export * from './WorkoutCard';
 export * from './WeightCard';
+export * from './WeightUpdateStatusCard';
 export * from './ProgressPhotoStatusCard';
 export * from './WeightChart';
 export * from './Calendar';

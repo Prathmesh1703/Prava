@@ -41,7 +41,6 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
       <View style={[containerStyle, style]}>
         <StatusBar
           barStyle={isDark ? 'light-content' : 'dark-content'}
-          backgroundColor={colors.background}
         />
         <ScrollView
           style={{ flex: 1 }}
@@ -65,7 +64,6 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
     <View style={[containerStyle, { paddingHorizontal: spacing.lg, paddingBottom: pillBottomPadding }, style]}>
       <StatusBar
         barStyle={isDark ? 'light-content' : 'dark-content'}
-        backgroundColor={colors.background}
       />
       {children}
     </View>

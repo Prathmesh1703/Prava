@@ -6,12 +6,13 @@
  *   - HMAC-SHA256 over (IV + ciphertext) provides integrity and authenticity,
  *     equivalent in security goal to AES-GCM for this local-storage use case.
  *   - crypto-es v3 is used because it is a pure-JS library requiring no native
- *     modules, fully compatible with Expo SDK 57 Managed Workflow.
+ *     modules, compatible with Expo Go and web builds.
  *
  * Key management:
  *   - A 256-bit (32-byte) random encryption key is generated on first run.
  *   - A 256-bit (32-byte) random HMAC key is generated on first run.
- *   - Both keys are stored only in expo-secure-store (OS Keychain / Keystore).
+ *   - Native keys use expo-secure-store (OS Keychain / Keystore); web keys use
+ *     origin-scoped browser storage because SecureStore has no web backend.
  *   - Keys NEVER appear in SQLite, AsyncStorage, logs, or backups.
  *
  * Usage:
@@ -21,8 +22,8 @@
  */
 
 import { AES, CBC, Pkcs7, Hex, Base64, WordArray, HmacSHA256, Utf8 } from 'crypto-es';
-import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
+import { keyValueStore } from '../services/keyValueStore';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SecureStore keys — these are the keys under which crypto material is stored.
@@ -46,25 +47,25 @@ let _hmacKeyHex: string | null = null;
  */
 export async function initEncryptionKeys(): Promise<void> {
   // AES key
-  let encKey = await SecureStore.getItemAsync(ENC_KEY_STORE);
+  let encKey = await keyValueStore.getItemAsync(ENC_KEY_STORE);
   if (!encKey) {
     encKey = bytesToHex(Crypto.getRandomValues(new Uint8Array(32)));
-    await SecureStore.setItemAsync(ENC_KEY_STORE, encKey);
+    await keyValueStore.setItemAsync(ENC_KEY_STORE, encKey);
   }
   _encKeyHex = encKey;
 
   // HMAC key
-  let hmacKey = await SecureStore.getItemAsync(HMAC_KEY_STORE);
+  let hmacKey = await keyValueStore.getItemAsync(HMAC_KEY_STORE);
   if (!hmacKey) {
     hmacKey = bytesToHex(Crypto.getRandomValues(new Uint8Array(32)));
-    await SecureStore.setItemAsync(HMAC_KEY_STORE, hmacKey);
+    await keyValueStore.setItemAsync(HMAC_KEY_STORE, hmacKey);
   }
   _hmacKeyHex = hmacKey;
 }
 
 async function getEncKey(): Promise<WordArray> {
   if (!_encKeyHex) {
-    _encKeyHex = await SecureStore.getItemAsync(ENC_KEY_STORE);
+    _encKeyHex = await keyValueStore.getItemAsync(ENC_KEY_STORE);
   }
   if (!_encKeyHex) throw new Error('Encryption not initialised. Call initEncryptionKeys() first.');
   return Hex.parse(_encKeyHex);
@@ -72,7 +73,7 @@ async function getEncKey(): Promise<WordArray> {
 
 async function getHmacKey(): Promise<WordArray> {
   if (!_hmacKeyHex) {
-    _hmacKeyHex = await SecureStore.getItemAsync(HMAC_KEY_STORE);
+    _hmacKeyHex = await keyValueStore.getItemAsync(HMAC_KEY_STORE);
   }
   if (!_hmacKeyHex) throw new Error('Encryption not initialised. Call initEncryptionKeys() first.');
   return Hex.parse(_hmacKeyHex);

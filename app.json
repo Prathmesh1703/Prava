@@ -21,14 +21,9 @@
       "package": "com.prathmesh3000.prava",
       "versionCode": 2
     },
-    "splash": {
-      "image": "./assets/images/logo.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#1B0F0F"
-    },
     "web": {
       "bundler": "metro",
-      "output": "static",
+      "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [

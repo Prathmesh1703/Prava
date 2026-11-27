@@ -1,5 +1,5 @@
 /**
- * Database foundation for Prava (expo-sqlite SDK 57).
+ * Database foundation for Prava (expo-sqlite SDK 58).
  *
  * Responsibilities:
  *  - Open / cache the SQLite connection (WAL mode, foreign keys ON)
@@ -45,7 +45,7 @@ export async function getDatabase(): Promise<SQLite.SQLiteDatabase> {
   if (_db) return _db;
   if (_initPromise) return _initPromise;
 
-  _initPromise = (async () => {
+  const initialization = (async () => {
     const db = await SQLite.openDatabaseAsync(DB_NAME);
 
     // Enable WAL for better concurrent read performance.
@@ -57,6 +57,13 @@ export async function getDatabase(): Promise<SQLite.SQLiteDatabase> {
     _db = db;
     return db;
   })();
+
+  // A rejected open/migration must not poison the singleton forever; a retry
+  // (or a later mount) should be able to reopen the database.
+  _initPromise = initialization.catch((error) => {
+    _initPromise = null;
+    throw error;
+  });
 
   return _initPromise;
 }

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useColorScheme as useSystemColorScheme } from 'react-native';
-import * as SecureStore from 'expo-secure-store';
+import { keyValueStore } from '../services/keyValueStore';
 import { ColorPalette, lightPalette, darkPalette } from '../theme/colors';
 import { ThemePreference } from '../types';
 
@@ -24,7 +24,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     (async () => {
       try {
-        const saved = await SecureStore.getItemAsync(THEME_STORAGE_KEY);
+        const saved = await keyValueStore.getItemAsync(THEME_STORAGE_KEY);
         if (saved === 'dark' || saved === 'light' || saved === 'system') {
           setThemePreference(saved as ThemePreference);
         }
@@ -36,7 +36,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const handleSetTheme = (theme: ThemePreference) => {
     setThemePreference(theme);
-    SecureStore.setItemAsync(THEME_STORAGE_KEY, theme).catch(() => {});
+    keyValueStore.setItemAsync(THEME_STORAGE_KEY, theme).catch(() => {});
   };
 
   const isDark =

@@ -6,6 +6,7 @@ import {
   TextInput,
   TouchableOpacity,
   Platform,
+  type TextInputInstance,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -29,7 +30,7 @@ export const PinInput: React.FC<PinInputProps> = ({
   const { colors, isDark } = useTheme();
   const [pin, setPin] = useState<string>('');
   const [showVirtualKeypad, setShowVirtualKeypad] = useState<boolean>(false);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance | null>(null);
 
   // Auto focus with slight delay for modal animations
   useEffect(() => {

@@ -412,7 +412,6 @@ export default function NewWorkoutScreen() {
         visible={checkinModalVisible}
         targetDate={selectedDate}
         reason="workout_prerequisite"
-        forcePinAuth={true}
         onSuccess={handlePrivateCheckinSuccess}
         onCancel={() => setCheckinModalVisible(false)}
       />

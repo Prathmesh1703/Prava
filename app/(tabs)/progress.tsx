@@ -62,6 +62,7 @@ export default function ProgressScreen() {
   const [setupPinVal, setSetupPinVal] = useState('');
   const [setupConfirmVal, setSetupConfirmVal] = useState('');
   const [setupError, setSetupError] = useState<string | null>(null);
+  const [disablePhotosAfterUnlock, setDisablePhotosAfterUnlock] = useState(false);
 
   const triggerHaptic = () => {
     if (Platform.OS !== 'web') {
@@ -77,6 +78,11 @@ export default function ProgressScreen() {
     if (ok) {
       triggerHaptic();
       setUnlockModalVisible(false);
+      if (disablePhotosAfterUnlock) {
+        await setPrivatePhotosEnabled(false);
+        setDisablePhotosAfterUnlock(false);
+        lockPrivate();
+      }
     } else {
       triggerHaptic();
       setUnlockPinError('Incorrect PIN. Please try again.');
@@ -358,7 +364,14 @@ export default function ProgressScreen() {
             style={{ marginTop: spacing.md }}
             onPress={async () => {
               triggerHaptic();
-              await setPrivatePhotosEnabled(false);
+              if (isPrivateUnlocked) {
+                await setPrivatePhotosEnabled(false);
+                lockPrivate();
+              } else {
+                setDisablePhotosAfterUnlock(true);
+                setUnlockPinError(null);
+                setUnlockModalVisible(true);
+              }
             }}
           >
             <Text style={[typography.captionBold, { color: colors.textTertiary, fontSize: 11 }]}>
@@ -423,7 +436,10 @@ export default function ProgressScreen() {
         visible={unlockModalVisible}
         transparent
         animationType="fade"
-        onRequestClose={() => setUnlockModalVisible(false)}
+        onRequestClose={() => {
+          setDisablePhotosAfterUnlock(false);
+          setUnlockModalVisible(false);
+        }}
       >
         <View style={[styles.modalBackdrop, { backgroundColor: colors.modalBackdrop }]}>
           <View style={[styles.modalBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -492,6 +508,7 @@ export default function ProgressScreen() {
                 onPress={() => {
                   setUnlockPinError(null);
                   setSetupError(null);
+                  setDisablePhotosAfterUnlock(false);
                   setUnlockModalVisible(false);
                 }}
                 style={{ width: '100%', marginTop: spacing.sm }}

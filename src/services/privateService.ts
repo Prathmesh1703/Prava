@@ -7,13 +7,13 @@
  *  - Private check-in answers are ENCRYPTED before any DB write using
  *    AES-256-CBC + HMAC-SHA256 from encryption.ts. They are never stored
  *    as plaintext in the database.
- *  - PIN management is fully delegated to pinStore.ts (SecureStore only).
+ *  - PIN management is fully delegated to pinStore.ts and the platform key/value adapter.
  *  - verifyPin() / updatePin() are thin wrappers around pinStore for backward
  *    compatibility with AppContext.
  *  - setPrivateEnabled(false) does NOT delete existing private records —
  *    it only updates the app_settings flag. Data is preserved.
  *  - clearAllPrivateData() wipes questions + checkins AND removes the PIN hash
- *    from SecureStore.
+ *    from platform key/value storage.
  */
 
 import { PrivateQuestion, PrivateCheckinEntry } from '../types';
@@ -95,7 +95,7 @@ export const privateService = {
   },
 
   /**
-   * Set up or overwrite the PIN hash in SecureStore.
+   * Set up or overwrite the PIN hash in platform key/value storage.
    * Does not require the old PIN — use only during initial setup.
    * For changing PIN (requires old PIN), use pinStore.changePin() directly.
    */
@@ -313,7 +313,7 @@ export const privateService = {
       await db.runAsync('DELETE FROM private_checkins');
       await db.runAsync('DELETE FROM private_questions');
     });
-    // Clear PIN from SecureStore
+    // Clear PIN from platform key/value storage
     await pinStore.clearPin();
   },
 };

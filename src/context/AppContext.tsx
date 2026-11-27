@@ -67,6 +67,7 @@ interface AppContextType {
   isTodayCheckinCompleted: boolean;
   todayCheckin: PrivateCheckinEntry | null;
   savePrivateCheckin: (answers: Record<string, boolean>, date?: string) => Promise<PrivateCheckinEntry>;
+  getPrivateCheckinHistory: () => Promise<PrivateCheckinEntry[]>;
   updatePin: (newPin: string) => Promise<boolean>;
 
   // Profile & Settings
@@ -202,6 +203,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (appStateRef.current !== 'active' && nextState === 'active') {
         // App came back to foreground — attempt to drain pending queue
         syncFeedbackPending().catch(() => {});
+      }
+      if (nextState !== 'active') {
+        pinStore.lockSession();
+        setIsPrivateUnlocked(false);
       }
       appStateRef.current = nextState;
     });
@@ -357,6 +362,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return entry;
   };
 
+  const getPrivateCheckinHistory = async () => privateService.getCheckinHistory();
+
   const updatePin = async (newPin: string) => {
     const ok = await privateService.updatePin(newPin);
     if (ok) {
@@ -474,6 +481,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isTodayCheckinCompleted,
         todayCheckin,
         savePrivateCheckin,
+        getPrivateCheckinHistory,
         updatePin,
         profile,
         updateProfile,
